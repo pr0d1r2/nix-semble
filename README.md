@@ -94,6 +94,8 @@ flowchart LR
   linux --> darwin[build-darwin]
   linux --> arm[build-linux-arm]
   linux --> cache[(cachix push)]
+  darwin --> cache
+  arm --> cache
 ```
 
 ## Binary cache
