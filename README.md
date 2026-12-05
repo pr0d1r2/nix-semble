@@ -63,6 +63,39 @@ If you keep the uvx entries on NixOS, `uv` on PATH is not enough. By default uvx
 - Enable `programs.nix-ld.enable = true;`, which lets uvx's downloaded Python and wheels run.
 - Point uvx at a Nix Python instead: set `UV_PYTHON_DOWNLOADS=never` and `UV_PYTHON` to a Nix-provided interpreter, for example `${pkgs.python313}/bin/python3`. nixpkgs' Python is not loaded through nix-ld, so `NIX_LD_LIBRARY_PATH` does not apply to it. Wheels with native code then need `LD_LIBRARY_PATH` in the agent's environment, pointing at the Nix libraries they link against (for example `lib.makeLibraryPath [ pkgs.stdenv.cc.cc.lib pkgs.zlib ]`).
 
+## Architecture
+
+The flake packages upstream semble (pinned source) and wires in Nix-built
+dependencies; the result is served from cachix.
+
+```mermaid
+flowchart LR
+  src[semble-src v0.7.2] --> pkg[semble.nix]
+  m2v[nix-model2vec] --> pkg
+  gr[nix-semble-grammars] --> pkg
+  mcp[nix-mcp-python-sdk] --> pkg
+  vic[nix-vicinity] --> pkg
+  pkg --> flake[flake packages.default]
+  flake --> cache[(cachix)]
+  flake --> agent[semble CLI / MCP server]
+```
+
+## Development architecture
+
+Development runs in the flake devShell, where lefthook runs the checks locally
+and CI runs the same checks plus a build on each platform.
+
+```mermaid
+flowchart LR
+  dev[devShell + dev.sh] --> hooks[lefthook pre-commit]
+  hooks --> pr[pull request]
+  pr --> ci[CI: nix-lefthook-ci-action]
+  ci --> linux[build-linux]
+  linux --> darwin[build-darwin]
+  linux --> arm[build-linux-arm]
+  linux --> cache[(cachix push)]
+```
+
 ## Binary cache
 
 semble is cached via [cachix](https://pr0d1r2.cachix.org). The flake includes `nixConfig` with the substituter, so `nix build` pulls pre-built binaries instead of compiling.
