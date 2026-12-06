@@ -70,7 +70,7 @@ dependencies; the result is served from cachix.
 
 ```mermaid
 flowchart LR
-  src[semble-src v0.7.2] --> pkg[semble.nix]
+  src[semble-src] --> pkg[semble.nix]
   m2v[nix-model2vec] --> pkg
   gr[nix-semble-grammars] --> pkg
   mcp[nix-mcp-python-sdk] --> pkg
