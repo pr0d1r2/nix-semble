@@ -19,7 +19,10 @@
     };
     nix-model2vec = {
       url = "github:pr0d1r2/nix-model2vec";
-      inputs.nixpkgs.follows = "nixpkgs";
+      inputs = {
+        nixpkgs-lock.follows = "nixpkgs-lock";
+        nixpkgs.follows = "nixpkgs";
+      };
     };
     nix-semble-grammars = {
       url = "github:pr0d1r2/nix-semble-grammars";
@@ -37,7 +40,10 @@
     };
     nix-vicinity = {
       url = "github:pr0d1r2/nix-vicinity";
-      inputs.nixpkgs.follows = "nixpkgs";
+      inputs = {
+        nixpkgs-lock.follows = "nixpkgs-lock";
+        nixpkgs.follows = "nixpkgs";
+      };
     };
   };
 
