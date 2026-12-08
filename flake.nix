@@ -15,7 +15,14 @@
     };
     nix-lefthook = {
       url = "github:pr0d1r2/nix-lefthook";
-      inputs.nixpkgs.follows = "nixpkgs";
+      inputs = {
+        nixpkgs-lock.follows = "nixpkgs-lock";
+        nixpkgs.follows = "nixpkgs";
+        set-and-setting.inputs = {
+          nixpkgs-lock.follows = "nixpkgs-lock";
+          nixpkgs.follows = "nixpkgs";
+        };
+      };
     };
     nix-model2vec = {
       url = "github:pr0d1r2/nix-model2vec";
@@ -43,6 +50,7 @@
       inputs = {
         nixpkgs-lock.follows = "nixpkgs-lock";
         nixpkgs.follows = "nixpkgs";
+        nix-lefthook.follows = "nix-lefthook";
       };
     };
   };
