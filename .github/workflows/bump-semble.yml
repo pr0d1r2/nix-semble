@@ -33,7 +33,7 @@ jobs:
           bash scripts/bump-semble.sh "$tag" || status=$?
           case "$status" in
             0) ;;
-            10) echo "Already at ${tag}"; echo "bump=false" >>"$GITHUB_OUTPUT"; exit 0 ;;
+            10) echo "Pin already at or past ${tag}"; echo "bump=false" >>"$GITHUB_OUTPUT"; exit 0 ;;
             *) exit "$status" ;;
           esac
           version="${tag#v}"

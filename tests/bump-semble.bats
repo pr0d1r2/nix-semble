@@ -50,6 +50,19 @@ teardown() {
   grep -q 'semble/v0.7.2"' "$ROOT/flake.nix"
 }
 
+@test "exits 10 and changes nothing when the tag is older than the pin" {
+  run $SCRIPT v0.7.1 "$ROOT"
+  [ "$status" -eq 10 ]
+  grep -q 'semble/v0.7.2"' "$ROOT/flake.nix"
+  grep -q 'version = "0.7.2";' "$ROOT/semble.nix"
+}
+
+@test "compares versions numerically, not lexically" {
+  run $SCRIPT v0.10.0 "$ROOT"
+  [ "$status" -eq 0 ]
+  grep -q 'semble/v0.10.0"' "$ROOT/flake.nix"
+}
+
 @test "rejects a malformed tag" {
   run $SCRIPT 'v1; rm -rf /' "$ROOT"
   [ "$status" -eq 2 ]

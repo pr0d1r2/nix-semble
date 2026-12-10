@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: bump-semble.sh <tag> [root]   rewrite the three version locations
 #        bump-semble.sh --current [root]   print the pinned version
-# Exit: 0 bumped, 10 already pinned, 2 bad input, 3 a location did not match.
+# Exit: 0 bumped, 10 pin already at or past the tag, 2 bad input, 3 a location did not match.
 set -euo pipefail
 
 arg="${1:-}"
@@ -24,7 +24,10 @@ if ! [[ "$new" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
   exit 2
 fi
 
-if [ "$new" = "$current" ]; then
+# Only move forward: "latest" can be older than the pin (a backport release,
+# or a pin bumped by hand before its release was published).
+newest=$(printf '%s\n%s\n' "$current" "$new" | sort -V | tail -n 1)
+if [ "$newest" = "$current" ]; then
   exit 10
 fi
 
