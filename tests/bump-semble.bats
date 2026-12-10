@@ -67,8 +67,10 @@ teardown() {
   current=$($SCRIPT --current "$ROOT")
   run $SCRIPT 999.0.0 "$ROOT"
   [ "$status" -eq 0 ]
-  ! grep -qF "\"$current\"" "$ROOT/semble.nix"
-  ! grep -qF "semble/v$current\"" "$ROOT/flake.nix"
+  run grep -qF "\"$current\"" "$ROOT/semble.nix"
+  [ "$status" -eq 1 ]
+  run grep -qF "semble/v$current\"" "$ROOT/flake.nix"
+  [ "$status" -eq 1 ]
   ! grep -qF "currently $current)" "$ROOT/SPEC.md"
 }
 
