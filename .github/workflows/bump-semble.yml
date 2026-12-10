@@ -64,7 +64,9 @@ jobs:
           git checkout -b "$branch"
           git add flake.nix flake.lock semble.nix SPEC.md
           git commit -m "chore: bump semble to ${VERSION}"
-          git push origin "$branch"
+          # No PR exists for this branch (checked above), so a remote copy is
+          # left over from a run whose `gh pr create` failed: replace it.
+          git push --force origin "$branch"
           {
             echo "Bumps semble to [v${VERSION}](https://github.com/MinishLab/semble/releases/tag/v${VERSION})."
             echo
