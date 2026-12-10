@@ -1,0 +1,93 @@
+---
+name: Bump semble
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+# Serialize runs (without cancelling the active one) so an overlapping run
+# cannot pass the PR check and then force-push over a freshly opened PR.
+concurrency:
+  group: bump-semble
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: cachix/install-nix-action@630ae543ea3a38a9a4166f03376c02c50f408342
+
+      - name: Compare latest release with pin
+        id: tag
+        run: |
+          tag=$(gh api repos/MinishLab/semble/releases/latest -q .tag_name)
+          status=0
+          bash scripts/bump-semble.sh "$tag" || status=$?
+          case "$status" in
+            0) ;;
+            10) echo "Pin already at or past ${tag}"; echo "bump=false" >>"$GITHUB_OUTPUT"; exit 0 ;;
+            *) exit "$status" ;;
+          esac
+          version="${tag#v}"
+          # Separate assignment so a failed lookup aborts under `bash -e`
+          # instead of reading as "no PR" and force-pushing over a PR branch.
+          prs=$(gh pr list --head "auto/semble-${version}" --state all --json number -q '.[].number')
+          if [ -n "$prs" ]; then
+            echo "PR for ${version} already exists"
+            echo "bump=false" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "bump=true" >>"$GITHUB_OUTPUT"
+          echo "version=${version}" >>"$GITHUB_OUTPUT"
+
+      - name: Update flake lock and build
+        id: build
+        if: steps.tag.outputs.bump == 'true'
+        run: |
+          nix flake update semble-src
+          # A failing build still gets a PR: the log shows which new
+          # dependencies need a pr0d1r2 package first.
+          if { nix build --print-build-logs && nix flake check; } >build.log 2>&1; then
+            echo "result=passed" >>"$GITHUB_OUTPUT"
+          else
+            echo "result=failed" >>"$GITHUB_OUTPUT"
+          fi
+
+      - name: Open pull request
+        if: steps.tag.outputs.bump == 'true'
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+          RESULT: ${{ steps.build.outputs.result }}
+        run: |
+          branch="auto/semble-${VERSION}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add flake.nix flake.lock semble.nix SPEC.md
+          git commit -m "chore: bump semble to ${VERSION}"
+          # No PR exists for this branch (checked above), so a remote copy is
+          # left over from a run whose `gh pr create` failed: replace it.
+          git push --force origin "$branch"
+          {
+            echo "Bumps semble to [v${VERSION}](https://github.com/MinishLab/semble/releases/tag/v${VERSION})."
+            echo
+            echo "Build and \`nix flake check\`: **${RESULT}**."
+            if [ "$RESULT" = failed ]; then
+              echo
+              echo "A release can add Python dependencies that need a pr0d1r2 package first. Build log (tail):"
+              echo
+              echo '```'
+              tail -n 200 build.log | tail -c 50000
+              echo '```'
+            fi
+          } >body.md
+          gh pr create --base main --head "$branch" \
+            --title "chore: bump semble to ${VERSION}" --body-file body.md
