@@ -28,9 +28,10 @@ if [ "$new" = "$current" ]; then
   exit 10
 fi
 
-sed -i -E "s|(github:MinishLab/semble/v)[0-9.]+\"|\1${new}\"|" "$root/flake.nix"
-sed -i -E \
+sed -E -i.bak "s|(github:MinishLab/semble/v)[0-9.]+\"|\1${new}\"|" "$root/flake.nix"
+sed -E -i.bak \
   -e "s|^([[:space:]]*version = \")[^\"]+(\";)$|\1${new}\2|" \
   -e "s|(SETUPTOOLS_SCM_PRETEND_VERSION = \")[^\"]+(\";)|\1${new}\2|" \
   "$root/semble.nix"
-sed -i -E "s|(currently )[0-9][0-9.]*\)|\1${new})|" "$root/SPEC.md"
+sed -E -i.bak "s|(currently )[0-9][0-9.]*\)|\1${new})|" "$root/SPEC.md"
+rm -f "$root/flake.nix.bak" "$root/semble.nix.bak" "$root/SPEC.md.bak"
