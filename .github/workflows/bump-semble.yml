@@ -1,0 +1,82 @@
+---
+name: Bump semble
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: cachix/install-nix-action@630ae543ea3a38a9a4166f03376c02c50f408342
+
+      - name: Compare latest release with pin
+        id: tag
+        run: |
+          tag=$(gh api repos/MinishLab/semble/releases/latest -q .tag_name)
+          status=0
+          bash scripts/bump-semble.sh "$tag" || status=$?
+          case "$status" in
+            0) ;;
+            10) echo "Already at ${tag}"; echo "bump=false" >>"$GITHUB_OUTPUT"; exit 0 ;;
+            *) exit "$status" ;;
+          esac
+          version="${tag#v}"
+          if [ -n "$(gh pr list --head "auto/semble-${version}" --state all --json number -q '.[].number')" ]; then
+            echo "PR for ${version} already exists"
+            echo "bump=false" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "bump=true" >>"$GITHUB_OUTPUT"
+          echo "version=${version}" >>"$GITHUB_OUTPUT"
+
+      - name: Update flake lock and build
+        id: build
+        if: steps.tag.outputs.bump == 'true'
+        run: |
+          nix flake update semble-src
+          # A failing build still gets a PR: the log shows which new
+          # dependencies need a pr0d1r2 package first.
+          if { nix build --print-build-logs && nix flake check; } >build.log 2>&1; then
+            echo "result=passed" >>"$GITHUB_OUTPUT"
+          else
+            echo "result=failed" >>"$GITHUB_OUTPUT"
+          fi
+
+      - name: Open pull request
+        if: steps.tag.outputs.bump == 'true'
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+          RESULT: ${{ steps.build.outputs.result }}
+        run: |
+          branch="auto/semble-${VERSION}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add flake.nix flake.lock semble.nix SPEC.md
+          git commit -m "chore: bump semble to ${VERSION}"
+          git push origin "$branch"
+          {
+            echo "Bumps semble to [v${VERSION}](https://github.com/MinishLab/semble/releases/tag/v${VERSION})."
+            echo
+            echo "Build and \`nix flake check\`: **${RESULT}**."
+            if [ "$RESULT" = failed ]; then
+              echo
+              echo "A release can add Python dependencies that need a pr0d1r2 package first. Build log (tail):"
+              echo
+              echo '```'
+              tail -n 200 build.log | tail -c 50000
+              echo '```'
+            fi
+          } >body.md
+          gh pr create --base main --head "$branch" \
+            --title "chore: bump semble to ${VERSION}" --body-file body.md

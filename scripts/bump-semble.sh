@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Usage: bump-semble.sh <tag> [root]   rewrite the three version locations
+#        bump-semble.sh --current [root]   print the pinned version
+# Exit: 0 bumped, 10 already pinned, 2 bad input.
+set -euo pipefail
+
+arg="${1:-}"
+root="${2:-.}"
+
+current=$(sed -nE 's/^[[:space:]]*version = "([^"]+)";$/\1/p' "$root/semble.nix")
+if [ -z "$current" ]; then
+  echo "bump-semble: no version in $root/semble.nix" >&2
+  exit 2
+fi
+
+if [ "$arg" = "--current" ]; then
+  echo "$current"
+  exit 0
+fi
+
+new="${arg#v}"
+if ! [[ "$new" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+  echo "bump-semble: unsupported tag '$arg'" >&2
+  exit 2
+fi
+
+if [ "$new" = "$current" ]; then
+  exit 10
+fi
+
+sed -i -E "s|(github:MinishLab/semble/v)[0-9.]+\"|\1${new}\"|" "$root/flake.nix"
+sed -i -E \
+  -e "s|^([[:space:]]*version = \")[^\"]+(\";)$|\1${new}\2|" \
+  -e "s|(SETUPTOOLS_SCM_PRETEND_VERSION = \")[^\"]+(\";)|\1${new}\2|" \
+  "$root/semble.nix"
+sed -i -E "s|(currently )[0-9][0-9.]*\)|\1${new})|" "$root/SPEC.md"
