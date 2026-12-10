@@ -60,3 +60,27 @@ teardown() {
   run $SCRIPT v0.8.0rc1 "$ROOT"
   [ "$status" -eq 2 ]
 }
+
+@test "rewrites every pin in the repository's own files" {
+  REPO="${BATS_TEST_DIRNAME}/.."
+  cp "$REPO/flake.nix" "$REPO/semble.nix" "$REPO/SPEC.md" "$ROOT/"
+  current=$($SCRIPT --current "$ROOT")
+  run $SCRIPT 999.0.0 "$ROOT"
+  [ "$status" -eq 0 ]
+  ! grep -qF "\"$current\"" "$ROOT/semble.nix"
+  ! grep -qF "semble/v$current\"" "$ROOT/flake.nix"
+  ! grep -qF "currently $current)" "$ROOT/SPEC.md"
+}
+
+@test "exits 3 when a location no longer matches" {
+  printf '%s\n' '- semble version: see semble.nix' >"$ROOT/SPEC.md"
+  run $SCRIPT v0.8.0 "$ROOT"
+  [ "$status" -eq 3 ]
+  [[ "$output" == *"SPEC.md not rewritten to 0.8.0"* ]]
+}
+
+@test "exits 2 when semble.nix has no version" {
+  printf '%s\n' '{ }' >"$ROOT/semble.nix"
+  run $SCRIPT --current "$ROOT"
+  [ "$status" -eq 2 ]
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: bump-semble.sh <tag> [root]   rewrite the three version locations
 #        bump-semble.sh --current [root]   print the pinned version
-# Exit: 0 bumped, 10 already pinned, 2 bad input.
+# Exit: 0 bumped, 10 already pinned, 2 bad input, 3 a location did not match.
 set -euo pipefail
 
 arg="${1:-}"
@@ -35,3 +35,16 @@ sed -E -i.bak \
   "$root/semble.nix"
 sed -E -i.bak "s|(currently )[0-9][0-9.]*\)|\1${new})|" "$root/SPEC.md"
 rm -f "$root/flake.nix.bak" "$root/semble.nix.bak" "$root/SPEC.md.bak"
+
+# A pattern that stops matching (a reformatted file) must not pass as a bump:
+# the workflow would open a PR whose pins disagree.
+for check in \
+  "flake.nix:github:MinishLab/semble/v${new}\"" \
+  "semble.nix:version = \"${new}\";" \
+  "semble.nix:SETUPTOOLS_SCM_PRETEND_VERSION = \"${new}\";" \
+  "SPEC.md:currently ${new})"; do
+  if ! grep -qF -- "${check#*:}" "$root/${check%%:*}"; then
+    echo "bump-semble: ${check%%:*} not rewritten to ${new}" >&2
+    exit 3
+  fi
+done
