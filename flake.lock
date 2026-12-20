@@ -3777,11 +3777,11 @@
         "vicinity-src": "vicinity-src"
       },
       "locked": {
-        "lastModified": 1796519047,
-        "narHash": "sha256-hI2LlZHgbMQGn3hZl/4yTC8npE+socznA1AW6xKnP3c=",
+        "lastModified": 1797786927,
+        "narHash": "sha256-J6x/lJvOs68PC9JLS1wsfnwpGtvfLnnn42oVpAGSFGQ=",
         "owner": "pr0d1r2",
         "repo": "nix-vicinity",
-        "rev": "a640dd181f77ccd6c8704a169650bcc415948f0f",
+        "rev": "e8addc0588d933526ffa96a0709be46a77f85513",
         "type": "github"
       },
       "original": {
