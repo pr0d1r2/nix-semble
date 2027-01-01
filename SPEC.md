@@ -27,6 +27,7 @@ Standalone Nix package for [semble](https://github.com/MinishLab/semble) — ins
 
 - semble version: pinned in semble.nix (currently 0.7.2)
 - Bump: update `semble-src` input URL tag + version in semble.nix + dep inputs
+- Auto-bump: `.github/workflows/bump-semble.yml` (daily) compares the latest MinishLab/semble release with the pin, rewrites the three locations via `scripts/bump-semble.sh`, and opens `auto/semble-<version>` even when the build fails (log in the PR body)
 
 ## §T TESTING
 
